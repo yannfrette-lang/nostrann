@@ -19,8 +19,8 @@ import sqlite3
 import sys
 import tempfile
 
-BUDGET_REVOLUT = 1300.0   # budget mensuel de la carte Yann (compte n° 2)
-BUDGET_SEMAINE = 300.0    # objectif de Yann : moins de 300 € par semaine avec sa carte
+BUDGET_REVOLUT = 1100.0   # budget mensuel de la carte Yann (compte n° 2), décision de Yann du 17/12/2026
+BUDGET_SEMAINE = 254.0    # objectif de Yann : moins de 254 € par semaine avec sa carte (1 100 € × 12 / 52)
 # Depuis novembre 2026, « Revolut » dans MMEX n'est plus un vrai virement : c'est une réserve
 # fictive (enveloppe) pour les dépenses à venir de la carte Yann. Elle n'est pas comptée comme
 # dépense réelle, mais reste dans la prévision de découvert (prudence).
@@ -48,6 +48,12 @@ CHARGES = ("maif", "edf", "veolia", "orange", "canal", "sofinco", "cofidis", "mo
            "stelantis", "stellantis", "topolino", "tresor public", "diagamter", "notaire",
            "brico", "leroy merlin", "travaux", "froeling", "epson", "microsoft", "google",
            "apple", "ring alarme", "soch", "apgis")
+
+
+def est_reserve(tiers):
+    """Réserve fictive de la carte Yann (« Revolut », puis « Reserve Portefeuille fictif ») : pas une dépense."""
+    t = (tiers or "").strip().lower()
+    return t.startswith("revolut") or t.startswith("reserve") or t.startswith("réserve")
 
 
 def hors_role(compte, categorie, tiers, montant):
@@ -133,7 +139,7 @@ def main():
     for d, compte, code, mt, tiers, cat, notes in nouv:
         signe = "+" if code == "Deposit" else ("→" if code == "Transfer" else "-")
         print(f"  - {d} | {compte} | {signe}{eur(mt)} | {tiers} | {cat} {('| ' + notes.strip()) if notes.strip() else ''}")
-        if code != "Transfer" and mt >= SEUIL_GROSSE_OPERATION and not tiers.strip().lower().startswith("revolut"):
+        if code != "Transfer" and mt >= SEUIL_GROSSE_OPERATION and not est_reserve(tiers):
             alertes.append(f"opération importante : {signe}{eur(mt)} {tiers} le {d}")
     print()
 
@@ -212,7 +218,7 @@ def main():
           left join PAYEE_V1 p on p.PAYEEID=t.PAYEEID left join CATEGORY_V1 g on g.CATEGID=t.CATEGID
           where t.TRANSCODE='Withdrawal' and a.ACCOUNTNAME like '%ALIMENTATION%' and t.d>=? and t.d<=?""",
                                             (d0.isoformat(), d1.isoformat())):
-            if tiers.strip().lower().startswith("revolut") or "ECONOMIE" in cat.upper():
+            if est_reserve(tiers) or "ECONOMIE" in cat.upper():
                 continue
             if hors_role(cpt, cat, tiers, mt):
                 continue
@@ -232,7 +238,7 @@ def main():
     reserve = c.execute("""
       select coalesce(sum(t.TRANSAMOUNT),0) from t join PAYEE_V1 p on p.PAYEEID=t.PAYEEID
       join ACCOUNTLIST_V1 a on a.ACCOUNTID=t.ACCOUNTID
-      where t.TRANSCODE='Withdrawal' and lower(p.PAYEENAME) like 'revolut%' and a.ACCOUNTNAME like '%ALIMENTATION%'
+      where t.TRANSCODE='Withdrawal' and (lower(p.PAYEENAME) like 'revolut%' or lower(p.PAYEENAME) like 'reserve%' or lower(p.PAYEENAME) like 'réserve%') and a.ACCOUNTNAME like '%ALIMENTATION%'
         and t.d>? and t.d<=?""", (auj.isoformat(), fin_mois.isoformat())).fetchone()[0]
     print(f"  Mois en cours : {eur(revolut)} dépensés + réserve fictive « Revolut » restante {eur(reserve)}"
           f" = {eur(revolut + reserve)} pour un budget de {eur(BUDGET_REVOLUT)}\n")
@@ -264,7 +270,7 @@ def main():
             print(f"  - {d} | {nom} | +{eur(mt)} | {tiers} ({source}, revenu incertain : NON compté)")
         else:
             signe = "+" if code == "Deposit" else "-"
-            fictif = " (réserve fictive carte Yann)" if tiers.strip().lower().startswith("revolut") else ""
+            fictif = " (réserve fictive carte Yann)" if est_reserve(tiers) else ""
             print(f"  - {d} | {nom} | {signe}{eur(mt)} | {tiers}{fictif} {notes.strip()} ({source})")
             besoin[acc] = besoin.get(acc, 0) + (mt if code == "Deposit" else -mt)
     if not prevus:
