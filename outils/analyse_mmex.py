@@ -19,8 +19,8 @@ import sqlite3
 import sys
 import tempfile
 
-BUDGET_REVOLUT = 1100.0   # budget mensuel de la carte Yann (compte n° 2), décision de Yann du 17/12/2026
-BUDGET_SEMAINE = 254.0    # objectif de Yann : moins de 254 € par semaine avec sa carte (1 100 € × 12 / 52)
+BUDGET_REVOLUT = 1000.0   # budget mensuel de la carte Yann (compte n° 2), décision de Yann du 18/12/2026
+BUDGET_SEMAINE = 231.0    # objectif de Yann : moins de 231 € par semaine avec sa carte (1 000 € × 12 / 52)
 # Depuis novembre 2026, « Revolut » dans MMEX n'est plus un vrai virement : c'est une réserve
 # fictive (enveloppe) pour les dépenses à venir de la carte Yann. Elle n'est pas comptée comme
 # dépense réelle, mais reste dans la prévision de découvert (prudence).
