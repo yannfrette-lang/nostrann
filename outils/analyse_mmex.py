@@ -43,7 +43,9 @@ VIE_COURANTE = ("carrefour", "intermarch", "leclerc", "aldi", "lidl", "auchan", 
                 "pharmacie", "afflelou", "opticien", "médecin", "medecin", "docteur", "dermatologue",
                 "podologue", "dentiste", "kiné", "kine", "laboratoire", "clinique", "radiolog", "cpam",
                 # tabac, Amazon, enfants
-                "tabac", "cigarette", "amazon", "adele", "adèle", "pierre")
+                "tabac", "cigarette", "amazon", "adele", "adèle", "pierre",
+                # dons, poste, petits achats courants
+                "pompier", "la poste", "action", "noz", "norauto")
 CHARGES = ("maif", "edf", "veolia", "orange", "canal", "sofinco", "cofidis", "mobilize",
            "stelantis", "stellantis", "topolino", "tresor public", "diagamter", "notaire",
            "brico", "leroy merlin", "travaux", "froeling", "epson", "microsoft", "google",
@@ -219,7 +221,7 @@ def main():
             revolut = -s
     print()
 
-    # Dépenses RÉELLES de la carte Yann (compte n° 2) : hors réserve fictive « Revolut »,
+    # Dépenses RÉELLES de la carte Yann (compte n° 2), remboursements déduits : hors réserve fictive « Revolut »,
     # hors charges (crédits, abonnements, diagnostics… remboursés par le n° 1),
     # plus les dépenses de vie courante passées sur le n° 1 et remboursées par le n° 2.
     def carte_yann(d0, d1):
@@ -230,8 +232,8 @@ def main():
           left join PAYEE_V1 p on p.PAYEEID=t.PAYEEID left join CATEGORY_V1 g on g.CATEGID=t.CATEGID
           where t.TRANSCODE='Withdrawal' and a.ACCOUNTNAME like '%ALIMENTATION%' and t.d>=? and t.d<=?""",
                                             (d0.isoformat(), d1.isoformat())):
-            if tiers.strip().lower().startswith("revolut") or "ECONOMIE" in cat.upper():
-                continue
+            if tiers.strip().lower().startswith("revolut") or "ECONOMIE" in cat.upper() or "CHARGES FIXES" in cat.upper():
+                continue  # réserve fictive, épargne, frais de tenue de compte : pas des dépenses de carte
             if hors_role(cpt, cat, tiers, mt):
                 continue
             tot += mt
@@ -240,6 +242,17 @@ def main():
         for d, cpt, tiers, mt, raison, recent in list(rembourses) + regularises:
             if "CHARGES" in cpt.upper() and "vie courante" in raison and d0.isoformat() <= d <= d1.isoformat():
                 tot += mt
+        # Remboursements reçus sur une dépense de la carte (Adèle, mutuelle, cadeau remboursé…) :
+        # recettes classées en dépenses CB (catégorie A4) sur les comptes 1 et 2, déduites du budget.
+        for tiers, mt in c.execute("""
+          select coalesce(p.PAYEENAME,''), t.TRANSAMOUNT
+          from t join ACCOUNTLIST_V1 a on a.ACCOUNTID=t.ACCOUNTID
+          left join PAYEE_V1 p on p.PAYEEID=t.PAYEEID left join CATEGORY_V1 g on g.CATEGID=t.CATEGID
+          where t.TRANSCODE='Deposit' and (a.ACCOUNTNAME like '%ALIMENTATION%' or a.ACCOUNTNAME like '%CHARGES%')
+            and upper(coalesce(g.CATEGNAME,'')) like 'A4%' and t.d>=? and t.d<=?""",
+                                  (d0.isoformat(), d1.isoformat())):
+            if not tiers.strip().lower().startswith("revolut"):
+                tot -= mt
         return tot
 
     lundi = auj - dt.timedelta(days=auj.weekday())
