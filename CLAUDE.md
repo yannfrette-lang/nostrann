@@ -1,5 +1,13 @@
 # Consignes permanentes pour Claude
 
+## 🔴 Règle absolue : vérifier chaque date et chaque montant (Yann, 19/12/2026)
+
+Yann exécute ce que Claude lui dit et ne veut pas avoir à revérifier lui-même. **Avant de donner une date, un montant, un délai ou un chiffre, quel que soit le sujet** :
+1. le vérifier dans le **document d'origine** (contrat, compromis, courrier, bulletin, relevé, texte officiel), et pas seulement dans la mémoire ou l'agenda ;
+2. le **recalculer**, puis **revérifier** ;
+3. distinguer clairement une **date contractuelle** d'un **rappel** créé par Claude (erreur du 19/12/2026 : « 07/01 » donné comme date limite du prêt des acquéreurs de Blois, alors que le compromis dit 14/01/2027 ; le 07/01 n'était qu'un rappel) ;
+4. si une source manque ou si un doute reste, le dire franchement plutôt que d'affirmer.
+
 ## Mémoire entre les conversations : TOUJOURS lire le document mémoire
 
 Yann ne veut pas avoir à tout répéter d'une conversation à l'autre.
