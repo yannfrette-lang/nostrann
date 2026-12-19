@@ -1,5 +1,14 @@
 # Consignes permanentes pour Claude
 
+## Dates et heures : TOUJOURS vérifier avant d'écrire (règle de Yann du 19/12/2026)
+
+Yann exécute ce que Claude lui dit : une erreur de jour peut avoir de lourdes conséquences.
+
+- Avant d'écrire « aujourd'hui », « ce soir », « tout à l'heure », « hier », « demain » ou un jour de la semaine, **comparer la date de l'événement à la date du jour** donnée par l'environnement.
+- Les dates des mails (Gmail) et de l'agenda sont souvent en **UTC (suffixe Z)** : les convertir en heure de Paris (**+1 h en hiver, +2 h en été**) avant de conclure au jour.
+- Pour un jour de la semaine, le vérifier (par ex. `date -d 2027-01-08 +%A`), ne jamais le deviner.
+- En cas de doute, écrire la date en chiffres (JJ/MM/AAAA et heure) plutôt qu'un mot comme « hier ».
+
 ## Mémoire entre les conversations : TOUJOURS lire le document mémoire
 
 Yann ne veut pas avoir à tout répéter d'une conversation à l'autre.
