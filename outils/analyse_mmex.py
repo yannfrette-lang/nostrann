@@ -19,7 +19,7 @@ import sqlite3
 import sys
 import tempfile
 
-BUDGET_REVOLUT = 1300.0   # budget mensuel de la carte Yann (compte n° 2)
+BUDGET_REVOLUT = 1000.0   # budget mensuel de la carte Yann (compte n° 2), 1 000 € depuis le 18/12/2026
 BUDGET_SEMAINE = 300.0    # objectif de Yann : moins de 300 € par semaine avec sa carte
 # Depuis novembre 2026, « Revolut » dans MMEX n'est plus un vrai virement : c'est une réserve
 # fictive (enveloppe) pour les dépenses à venir de la carte Yann. Elle n'est pas comptée comme
@@ -179,9 +179,26 @@ def main():
                 v[3] = True
                 rembourses.update((e, f))
     ecarts = [e for e in ecarts if e not in rembourses]
+    # Régularisation globale entre les comptes 1 et 2 (ex. 19/12/2026 : 530,59 € net en 2 virements
+    # notés « Régularisation comptes 1 et 2 ») : toutes les dépenses hors rôle datées jusqu'au jour
+    # de la saisie de la régularisation sont réglées et ne doivent plus être signalées.
+    regul = c.execute("""
+      select max(substr(t.LASTUPDATEDTIME,1,10)), max(t.d) from t
+      join ACCOUNTLIST_V1 a on a.ACCOUNTID=t.ACCOUNTID join ACCOUNTLIST_V1 b on b.ACCOUNTID=t.TOACCOUNTID
+      where t.TRANSCODE='Transfer' and (lower(t.NOTES) like '%régularisation%' or lower(t.NOTES) like '%regularisation%')
+        and ((a.ACCOUNTNAME like '%CHARGES%' and b.ACCOUNTNAME like '%ALIMENTATION%')
+          or (a.ACCOUNTNAME like '%ALIMENTATION%' and b.ACCOUNTNAME like '%CHARGES%'))""").fetchone()
+    limite_regul = None
+    if regul and (regul[0] or regul[1]):
+        # date de saisie si connue (la régularisation couvre ce qui existait ce jour-là), sinon date du virement
+        limite_regul = min(x for x in regul if x) if regul[0] and regul[1] else (regul[0] or regul[1])
+    regularises = [e for e in ecarts if limite_regul and e[0] <= limite_regul]
+    ecarts = [e for e in ecarts if e not in regularises]
     print("Rôle des comptes (n° 1 = charges, n° 2 = vie courante), mois en cours :")
     for d, cpt, tiers, mt, raison, recent in sorted(rembourses):
         print(f"  - {d} | {cpt} | -{eur(mt)} | {tiers.strip()} → remboursé par virement de l'autre compte : OK")
+    for d, cpt, tiers, mt, raison, recent in regularises:
+        print(f"  - {d} | {cpt} | -{eur(mt)} | {tiers.strip()} → compris dans la régularisation des comptes 1 et 2 : OK")
     for d, cpt, tiers, mt, raison, recent in ecarts:
         print(f"  - {d} | {cpt} | -{eur(mt)} | {tiers.strip()} → {raison}")
         if recent:
@@ -203,7 +220,8 @@ def main():
     print()
 
     # Dépenses RÉELLES de la carte Yann (compte n° 2) : hors réserve fictive « Revolut »,
-    # hors charges (crédits, abonnements, diagnostics… remboursés par le n° 1).
+    # hors charges (crédits, abonnements, diagnostics… remboursés par le n° 1),
+    # plus les dépenses de vie courante passées sur le n° 1 et remboursées par le n° 2.
     def carte_yann(d0, d1):
         tot = 0.0
         for cpt, cat, tiers, mt in c.execute("""
@@ -217,6 +235,11 @@ def main():
             if hors_role(cpt, cat, tiers, mt):
                 continue
             tot += mt
+        # Dépenses de vie courante payées par le n° 1 puis remboursées au n° 1 (virement ou régularisation) :
+        # c'est finalement le n° 2 qui les paie, elles comptent donc dans le budget de la carte Yann.
+        for d, cpt, tiers, mt, raison, recent in list(rembourses) + regularises:
+            if "CHARGES" in cpt.upper() and "vie courante" in raison and d0.isoformat() <= d <= d1.isoformat():
+                tot += mt
         return tot
 
     lundi = auj - dt.timedelta(days=auj.weekday())
