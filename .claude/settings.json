@@ -1,0 +1,35 @@
+{
+  "permissions": {
+    "allow": [
+      "mcp__Gmail",
+      "mcp__Google_Calendar",
+      "mcp__Google_Docs",
+      "mcp__Google_Drive",
+      "mcp__Zapier",
+      "mcp__claude-code-remote",
+      "ArtifactData",
+      "Artifact",
+      "WebSearch",
+      "WebFetch",
+      "Bash(git status*)",
+      "Bash(git add *)",
+      "Bash(git commit *)",
+      "Bash(git log*)",
+      "Bash(git diff*)",
+      "Bash(git push -u origin claude/*)",
+      "Bash(git push -q -u origin claude/*)",
+      "Bash(python3 *)",
+      "Bash(pdftoppm *)",
+      "Bash(date*)"
+    ],
+    "ask": [
+      "mcp__Gmail__send_message",
+      "mcp__Gmail__reply",
+      "mcp__Gmail__forward",
+      "mcp__Zapier__gmail_send_email",
+      "mcp__Zapier__gmail_reply_to_email",
+      "mcp__Zapier__gmail_forward_email",
+      "mcp__Zapier__gmail_delete_email"
+    ]
+  }
+}
